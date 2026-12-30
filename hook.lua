@@ -49,6 +49,8 @@ local PALETTE = {
 
 local ESPObjects = {}
 local HUDGui
+local BunkerGui
+local BunkerFrame
 local connection
 local inputConnection
 local destroyed = false
@@ -248,6 +250,83 @@ local function updatePaperDistances()
     end
 end
 
+-- ====== ПЕРЕТАСКИВАНИЕ ======
+local function makeDraggable(frame, dragHandle)
+    local dragging, dragInput, dragStart, startPos
+    dragHandle.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = frame.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then dragging = false end
+            end)
+        end
+    end)
+    dragHandle.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            local delta = input.Position - dragStart
+            frame.Position = UDim2.new(
+                startPos.X.Scale, startPos.X.Offset + delta.X,
+                startPos.Y.Scale, startPos.Y.Offset + delta.Y
+            )
+        end
+    end)
+end
+
+-- ====== ПЛАВАЮЩЕЕ ОКНО ДЕНЕГ ======
+local function createBunkerFloat()
+    if BunkerGui then BunkerGui:Destroy() end
+    local parent = LocalPlayer:WaitForChild("PlayerGui")
+
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "BunkerMoneyFloat"
+    gui.ResetOnSpawn = false
+    gui.Parent = parent
+
+    local frame = Instance.new("Frame")
+    frame.Name = "FloatFrame"
+    frame.Size = UDim2.new(0, 150, 0, 28)
+    frame.Position = UDim2.new(0, 20, 0, 20)
+    frame.BackgroundColor3 = BG_DARK
+    frame.BackgroundTransparency = 0.15
+    frame.BorderSizePixel = 0
+    frame.Active = true
+    frame.Parent = gui
+    corner(frame, 8)
+
+    local dot = Instance.new("Frame")
+    dot.Size = UDim2.new(0, 10, 0, 10)
+    dot.Position = UDim2.new(0, 8, 0.5, -5)
+    dot.BackgroundColor3 = MONEY_OFF
+    dot.BorderSizePixel = 0
+    dot.Parent = frame
+    corner(dot, 5)
+    bunkerDot = dot
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, -28, 1, 0)
+    lbl.Position = UDim2.new(0, 24, 0, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = "Bunker: ..."
+    lbl.TextColor3 = TEXT_MAIN
+    lbl.Font = Enum.Font.SourceSansBold
+    lbl.TextSize = 10
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = frame
+    bunkerText = lbl
+
+    makeDraggable(frame, frame)
+
+    BunkerGui = gui
+    BunkerFrame = frame
+end
+
 -- ====== HUD ======
 local function createHUD()
     if HUDGui then HUDGui:Destroy() end
@@ -260,8 +339,8 @@ local function createHUD()
     gui.Parent = parent
 
     local win = Instance.new("Frame")
-    win.Size = UDim2.new(0, 180, 0, 170)
-    win.Position = UDim2.new(0.5, -90, 0.5, -85)
+    win.Size = UDim2.new(0, 180, 0, 142)
+    win.Position = UDim2.new(0.5, -90, 0.5, -71)
     win.BackgroundColor3 = BG_DARK
     win.BorderSizePixel = 0
     win.Active = true
@@ -306,6 +385,7 @@ local function createHUD()
             ESPObjects[p] = nil
         end
         clearStorageESP()
+        if BunkerGui then BunkerGui:Destroy() BunkerGui = nil end
         if connection then connection:Disconnect() end
         if inputConnection then inputConnection:Disconnect() end
         if HUDGui then HUDGui:Destroy() HUDGui = nil end
@@ -417,66 +497,11 @@ local function createHUD()
     makeCircle(48, 86, 16, 2, function() return PLACE_COLORS[2] end, function(c) PLACE_COLORS[2] = c end)
     makeCircle(78, 86, 16, 3, function() return PLACE_COLORS[3] end, function(c) PLACE_COLORS[3] = c end)
 
-    local bunkerRow = Instance.new("Frame")
-    bunkerRow.Size = UDim2.new(1, -20, 0, 24)
-    bunkerRow.Position = UDim2.new(0, 10, 0, 110)
-    bunkerRow.BackgroundColor3 = BG_CARD
-    bunkerRow.BorderSizePixel = 0
-    bunkerRow.Parent = win
-    corner(bunkerRow, 8)
-
-    local dot = Instance.new("Frame")
-    dot.Size = UDim2.new(0, 10, 0, 10)
-    dot.Position = UDim2.new(0, 8, 0.5, -5)
-    dot.BackgroundColor3 = MONEY_OFF
-    dot.BorderSizePixel = 0
-    dot.Parent = bunkerRow
-    corner(dot, 5)
-    bunkerDot = dot
-
-    local lbl = Instance.new("TextLabel")
-    lbl.Size = UDim2.new(1, -28, 1, 0)
-    lbl.Position = UDim2.new(0, 24, 0, 0)
-    lbl.BackgroundTransparency = 1
-    lbl.Text = "Bunker: ..."
-    lbl.TextColor3 = TEXT_MAIN
-    lbl.Font = Enum.Font.SourceSansBold
-    lbl.TextSize = 10
-    lbl.TextXAlignment = Enum.TextXAlignment.Left
-    lbl.Parent = bunkerRow
-    bunkerText = lbl
-
-    local dragging, dragInput, dragStart, startPos
-    header.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = true
-            dragStart = input.Position
-            startPos = win.Position
-            input.Changed:Connect(function()
-                if input.UserInputState == Enum.UserInputState.End then dragging = false end
-            end)
-        end
-    end)
-    header.InputChanged:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-            dragInput = input
-        end
-    end)
-    UserInputService.InputChanged:Connect(function(input)
-        if input == dragInput and dragging then
-            local delta = input.Position - dragStart
-            win.Position = UDim2.new(
-                startPos.X.Scale, startPos.X.Offset + delta.X,
-                startPos.Y.Scale, startPos.Y.Offset + delta.Y
-            )
-        end
-    end)
+    makeDraggable(win, header)
 
     HUDGui = gui
     print("[HOOK] HUD создан")
 end
-
-createHUD()
 
 -- ====== ESP ИГРОКОВ ======
 local function createESP(player)
@@ -711,6 +736,9 @@ end
 for _, p in ipairs(Players:GetPlayers()) do setupPlayer(p) end
 Players.PlayerAdded:Connect(setupPlayer)
 Players.PlayerRemoving:Connect(removeESP)
+
+createBunkerFloat()
+createHUD()
 
 connection = RunService.RenderStepped:Connect(function(dt)
     if destroyed then return end
