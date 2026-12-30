@@ -161,6 +161,14 @@ local function clearStorageESP()
         if data.Billboard then data.Billboard:Destroy() end
         paperESP[obj] = nil
     end
+    -- на случай, если ссылки потеряны — чистим по имени в Workspace
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj.Name == "MoneyHighlight" or obj.Name == "MoneyESP" or
+           obj.Name == "PaperHighlight" or obj.Name == "PaperESP" or
+           obj.Name == "CashHighlight" or obj.Name == "CashESP" then
+            obj:Destroy()
+        end
+    end
 end
 
 local function applyStorageESP(containerName, itemName, color, symbol, cache)
@@ -292,6 +300,11 @@ local function createHUD()
     closeBtn.MouseButton1Click:Connect(function()
         destroyed = true
         if camEnabled then disableFreeCamInternal() end
+        for p, _ in pairs(ESPObjects) do
+            if ESPObjects[p].Billboard then ESPObjects[p].Billboard:Destroy() end
+            if ESPObjects[p].Highlight then ESPObjects[p].Highlight:Destroy() end
+            ESPObjects[p] = nil
+        end
         clearStorageESP()
         if connection then connection:Disconnect() end
         if inputConnection then inputConnection:Disconnect() end
