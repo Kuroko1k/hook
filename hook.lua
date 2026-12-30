@@ -16,6 +16,7 @@ local FREECAM_SPEED = 50
 local FREECAM_SENS = 0.003
 local FREECAM_KEY = Enum.KeyCode.F4
 local BUNKER_CHECK_INTERVAL = 0.5
+local CASH_PER_PACK = 2450
 
 local PLACE_COLORS = {
     Color3.fromRGB(255, 215, 0),
@@ -161,7 +162,6 @@ local function clearStorageESP()
         if data.Billboard then data.Billboard:Destroy() end
         paperESP[obj] = nil
     end
-    -- на случай, если ссылки потеряны — чистим по имени в Workspace
     for _, obj in ipairs(workspace:GetDescendants()) do
         if obj.Name == "MoneyHighlight" or obj.Name == "MoneyESP" or
            obj.Name == "PaperHighlight" or obj.Name == "PaperESP" or
@@ -727,8 +727,14 @@ connection = RunService.RenderStepped:Connect(function(dt)
             bunkerDot.BackgroundColor3 = cashCount > 0 and MONEY_COLOR or MONEY_OFF
         end
         if bunkerText then
-            bunkerText.Text = cashCount > 0 and ("Bunker: ЕСТЬ (" .. cashCount .. ")") or "Bunker: НЕТ"
-            bunkerText.TextColor3 = cashCount > 0 and MONEY_COLOR or TEXT_MAIN
+            if cashCount > 0 then
+                local totalMoney = cashCount * CASH_PER_PACK
+                bunkerText.Text = string.format("Bunker: ±%d", totalMoney)
+                bunkerText.TextColor3 = MONEY_COLOR
+            else
+                bunkerText.Text = "Bunker: НЕТ"
+                bunkerText.TextColor3 = TEXT_MAIN
+            end
         end
     end
 
